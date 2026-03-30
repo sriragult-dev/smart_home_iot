@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GPS Sender — Smart Home</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:     #0f1117;
+      --surf:   #1a1d27;
+      --surf2:  #22263a;
+      --accent: #6c63ff;
+      --acc2:   #00d4aa;
+      --text:   #e8eaf6;
+      --muted:  #8892b0;
+      --ok:     #00e676;
+      --err:    #ff5252;
+      --warn:   #ffd740;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: var(--surf);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 24px;
+      padding: 36px 32px;
+      width: 100%; max-width: 400px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .hero-icon {
+      width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 20px;
+      background: linear-gradient(135deg, var(--accent), var(--acc2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px; color: #fff;
+      box-shadow: 0 8px 24px rgba(108,99,255,0.45);
+    }
+
+    h1 { font-size: 22px; font-weight: 800; text-align: center; margin-bottom: 6px; }
+    .sub { font-size: 13px; color: var(--muted); text-align: center; margin-bottom: 28px; }
+
+    /* Name input area */
+    .name-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
+    label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    input[type="text"] {
+      background: var(--surf2); border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px; padding: 13px 16px; width: 100%;
+      color: var(--text); font-size: 15px; font-family: 'Inter', sans-serif;
+      transition: border-color 0.3s;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+
+    /* Start/Stop button */
+    .main-btn {
+      width: 100%; padding: 15px;
+      background: linear-gradient(135deg, var(--accent), var(--acc2));
+      color: #fff; border: none; border-radius: 14px;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: opacity 0.3s, transform 0.2s;
+      box-shadow: 0 6px 20px rgba(108,99,255,0.4);
+    }
+    .main-btn:hover  { opacity: 0.88; transform: scale(1.01); }
+    .main-btn:active { transform: scale(0.98); }
+    .main-btn.stop { background: linear-gradient(135deg, #ff5252, #ff1744); box-shadow: 0 6px 20px rgba(255,82,82,0.4); }
+    .main-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Status area */
+    .status-box {
+      margin-top: 22px; border-radius: 14px; padding: 16px;
+      background: var(--surf2); border: 1px solid rgba(255,255,255,0.06);
+      display: none;
+    }
+    .status-box.visible { display: block; }
+
+    .status-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .status-row:last-child { margin-bottom: 0; }
+    .s-icon { font-size: 18px; width: 28px; text-align: center; }
+    .s-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; }
+    .s-val { font-size: 14px; font-weight: 600; }
+
+    /* Pulse ring animation */
+    .pulse-ring {
+      display: inline-block;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 0 rgba(0,230,118,0.5);
+      animation: ring 1.2s infinite;
+    }
+    @keyframes ring {
+      0%   { box-shadow: 0 0 0 0 rgba(0,230,118,0.5); }
+      70%  { box-shadow: 0 0 0 10px rgba(0,230,118,0); }
+      100% { box-shadow: 0 0 0 0 rgba(0,230,118,0); }
+    }
+
+    /* Device result */
+    .device-result {
+      margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;
+    }
+    .d-chip {
+      flex: 1; min-width: 80px;
+      background: var(--surf); border-radius: 10px;
+      padding: 10px; text-align: center;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .d-chip .d-name { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .d-chip .d-state { font-size: 18px; }
+
+    .error-msg { color: var(--err); font-size: 13px; margin-top: 12px; text-align: center; display: none; }
+
+    footer { margin-top: 24px; font-size: 12px; color: var(--muted); text-align: center; }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="hero-icon"><i class="fas fa-location-crosshairs"></i></div>
+  <h1>GPS Sender</h1>
+  <p class="sub">Allow location access. Your phone will send GPS every 10 seconds to the smart home system.</p>
+
+  <!-- Name input -->
+  <div class="name-wrap">
+    <label for="memberName"><i class="fas fa-user"></i> Your Name</label>
+    <input type="text" id="memberName" placeholder="e.g. Arjun" maxlength="30"/>
+  </div>
+
+  <!-- Start / Stop Button -->
+  <button class="main-btn" id="mainBtn" onclick="toggleSending()">
+    <i class="fas fa-satellite-dish"></i> Start Sending GPS
+  </button>
+  <div class="error-msg" id="errorMsg"></div>
+
+  <!-- Status Box -->
+  <div class="status-box" id="statusBox">
+    <div class="status-row">
+      <span class="s-icon"><span class="pulse-ring" id="pulseRing" style="background:var(--muted)"></span></span>
+      <div>
+        <div class="s-label">Status</div>
+        <div class="s-val" id="sStatus">Idle</div>
+      </div>
+    </div>
+    <div class="status-row">
+      <span class="s-icon">📍</span>
+      <div>
+        <div class="s-label">Your Location</div>
+        <div class="s-val" id="sLocation">—</div>
+      </div>
+    </div>
+    <div class="status-row">
+      <span class="s-icon">🏠</span>
+      <div>
+        <div class="s-label">Geofence</div>
+        <div class="s-val" id="sGeofence">—</div>
+      </div>
+    </div>
+    <div class="status-row">
+      <span class="s-icon">🔄</span>
+      <div>
+        <div class="s-label">Last Sent</div>
+        <div class="s-val" id="sLastSent">—</div>
+      </div>
+    </div>
+
+    <!-- Device states after last send -->
+    <div class="device-result" id="deviceResult"></div>
+  </div>
+</div>
+
+<footer>
+  <a href="/">← Back to Dashboard</a>
+</footer>
+
+<script>
+  let sending = false;
+  let intervalId = null;
+
+  function toggleSending() {
+    if (!sending) {
+      startSending();
+    } else {
+      stopSending();
+    }
+  }
+
+  function startSending() {
+    const name = document.getElementById("memberName").value.trim();
+    if (!name) {
+      showError("Please enter your name first!");
+      return;
+    }
+    hideError();
+
+    if (!navigator.geolocation) {
+      showError("Geolocation is not supported by your browser.");
+      return;
+    }
+
+    sending = true;
+    const btn = document.getElementById("mainBtn");
+    btn.innerHTML = '<i class="fas fa-stop-circle"></i> Stop Sending';
+    btn.classList.add("stop");
+    document.getElementById("memberName").disabled = true;
+    document.getElementById("statusBox").classList.add("visible");
+    document.getElementById("sStatus").textContent = "Starting…";
+
+    sendGPS(); // Send immediately
+    intervalId = setInterval(sendGPS, 10000); // Then every 10 seconds
+  }
+
+  function stopSending() {
+    sending = false;
+    clearInterval(intervalId);
+    intervalId = null;
+
+    const btn = document.getElementById("mainBtn");
+    btn.innerHTML = '<i class="fas fa-satellite-dish"></i> Start Sending GPS';
+    btn.classList.remove("stop");
+    document.getElementById("memberName").disabled = false;
+    document.getElementById("sStatus").textContent = "Stopped";
+    document.getElementById("pulseRing").style.background = "var(--muted)";
+  }
+
+  function sendGPS() {
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        const name = document.getElementById("memberName").value.trim();
+
+        document.getElementById("sLocation").textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+        document.getElementById("sStatus").textContent = "Sending…";
+        document.getElementById("pulseRing").style.background = "var(--warn)";
+
+        try {
+          const res = await fetch("/api/gps", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, lat, lon })
+          });
+          const data = await res.json();
+
+          document.getElementById("sStatus").textContent = "Sent ✓";
+          document.getElementById("pulseRing").style.background = "var(--ok)";
+          document.getElementById("sLastSent").textContent = new Date().toLocaleTimeString();
+
+          const inside = data.inside_geofence;
+          document.getElementById("sGeofence").innerHTML = inside
+            ? `<span style="color:var(--ok)">🏠 Inside — Devices activated</span>`
+            : `<span style="color:var(--muted)">🚶 Outside geofence</span>`;
+
+          // Show device states
+          const devices = data.automation?.devices || {};
+          const icons = { light: "💡", fan: "🌀", ac: "❄️" };
+          const dr = document.getElementById("deviceResult");
+          dr.innerHTML = Object.entries(devices).map(([k, v]) => `
+            <div class="d-chip">
+              <div class="d-name">${k.toUpperCase()}</div>
+              <div class="d-state">${icons[k] || "🔌"}</div>
+              <div style="font-size:11px;font-weight:700;color:${v ? 'var(--ok)' : 'var(--muted)'}">${v ? "ON" : "OFF"}</div>
+            </div>`).join("");
+
+        } catch (e) {
+          document.getElementById("sStatus").textContent = "Send failed";
+          document.getElementById("pulseRing").style.background = "var(--err)";
+          showError("Could not reach server. Is it running?");
+        }
+      },
+      (err) => {
+        document.getElementById("sStatus").textContent = "Location error";
+        document.getElementById("pulseRing").style.background = "var(--err)";
+        showError(`Location error: ${err.message}`);
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
+  function showError(msg) {
+    const e = document.getElementById("errorMsg");
+    e.textContent = msg;
+    e.style.display = "block";
+  }
+  function hideError() {
+    document.getElementById("errorMsg").style.display = "none";
+  }
+</script>
+
+</body>
+</html>
