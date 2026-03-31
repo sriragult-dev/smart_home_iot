@@ -28,30 +28,38 @@ This project controls a smart home via Raspberry Pi based on the live GPS tracks
 Currently, the project is configured to run in **Simulation Mode** so it can be tested on your Windows laptop. To run it on the real hardware:
 
 ### 1. Enable Hardware Code
-Open `devices.py` and remove the `#` comments in front of all the `RPi.GPIO` lines in the `setup_gpio()`, `set_device()`, and `cleanup_gpio()` functions.
+Open `backend/devices.py` and remove the `#` comments in front of all the `RPi.GPIO` lines in the `setup_gpio()`, `set_device()`, and `cleanup_gpio()` functions.
 
 ### 2. Install Dependencies on Pi
 Open the terminal on your Raspberry Pi:
 ```bash
 sudo apt-get update
 sudo apt-get install python3-pip
-pip3 install -r requirements.txt
+pip3 install -r backend/requirements.txt
 ```
 
 ### 3. Run the Server
 ```bash
+cd backend
 python3 app.py
 ```
 
 ### 4. Access the Dashboard
-On your phone or laptop (connected to the same WiFi network as the Raspberry Pi):
-`http://<raspberry-pi-ip-address>:5000`
+On your phone or laptop (connected to the same WiFi network as the server):
+`http://<server-ip-address>:7860`
 
 ---
 
 ## How to use the Phone GPS Sender
 - Open the dashboard on your laptop.
-- Look at the "Phone GPS Sender" section to see the link (e.g., `http://192.168.1.10:5000/gps-sender`).
+- Look at the "Phone GPS Sender" section to see the link (e.g., `http://192.168.1.10:7860/gps-sender`).
 - Type that URL into your smartphone's web browser.
 - Enter your name, allow location permissions, and press **Start Sending**.
 - Your phone will ping the smart home every 10 seconds.
+
+---
+
+## Project Structure
+- **/backend**: Python server logic (Flask, Geofencing, API).
+- **/frontend**: HTML dashboard (templates) and static assets (CSS, JS).
+- **/esp32_firmware**: Arduino/C++ code for ESP32 hardware client.

@@ -7,9 +7,9 @@
 // ---------------------------------------------------------------------------
 // CONFIGURATION
 // ---------------------------------------------------------------------------
-const char* ssid = "YOUR_WIFI_SSID";          // Replace with your Wi-Fi name
-const char* password = "YOUR_WIFI_PASSWORD";  // Replace with your Wi-Fi password
-const char* serverUrl = "http://192.168.1.XX:5000"; // Replace with your laptop's IP address
+const char* ssid = "SRI";          // Replace with your Wi-Fi name
+const char* password = "NTS091125";  // Replace with your Wi-Fi password
+const char* serverUrl = "http://172.16.36.4:7860"; // Replace with your laptop's IP address and port 7860
 
 // ---------------------------------------------------------------------------
 // PIN DEFINITIONS

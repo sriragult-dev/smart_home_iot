@@ -19,7 +19,9 @@ except (ImportError, NotImplementedError):
     IS_PI = False
     dht_device = None
 
-app = Flask(__name__)
+app = Flask(__name__, 
+            template_folder="../frontend/templates", 
+            static_folder="../frontend/static")
 
 # ── Startup ──────────────────────────────────────────────────────────────────
 devices.setup_gpio()
@@ -231,8 +233,8 @@ def api_settings():
 # ── Run ───────────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     print("=" * 55)
-    print("  IoT Smart Home Server — Running on http://0.0.0.0:5000")
-    print("  Dashboard : http://localhost:5000")
-    print("  GPS Sender: http://localhost:5000/gps-sender")
+    print("  IoT Smart Home Server — Running on http://0.0.0.0:7860")
+    print("  Dashboard : http://localhost:7860")
+    print("  GPS Sender: http://localhost:7860/gps-sender")
     print("=" * 55)
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=7860, debug=False)
