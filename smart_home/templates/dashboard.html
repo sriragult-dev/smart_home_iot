@@ -191,12 +191,16 @@
 
     .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .stat-item { background: var(--surface2); border-radius: 12px; padding: 14px; text-align: center; }
-    .stat-value { font-size: 26px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .stat-value { 
+      font-size: 26px; font-weight: 800; 
+      background: linear-gradient(135deg, var(--accent), var(--accent2)); 
+      -webkit-background-clip: text; 
+      background-clip: text;
+      -webkit-text-fill-color: transparent; 
+    }
     .stat-unit  { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .stat-cond  { font-size: 13px; color: var(--text); margin-top: 8px; }
-
-    /* ── GPS Members ── */
-    .gps-card {}
+    .gps-card { min-height: 100px; }
     .member-list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
     .member-row {
       display: flex; align-items: center; justify-content: space-between;
@@ -413,32 +417,61 @@
   </button>
   <div class="settings-panel card" id="settingsPanel" style="border-radius:0 0 18px 18px;margin-top:-4px;">
     <div class="settings-grid" style="margin-bottom:16px;">
-      <div class="form-group">
-        <label><i class="fas fa-map-pin"></i> Home Latitude</label>
-        <input type="number" id="sLat" step="any" placeholder="e.g. 13.0827"/>
+
+      <div class="form-group" style="grid-column: span 2;">
+        <label><i class="fas fa-location-dot"></i> Home Location</label>
+        <div style="display: flex; gap: 10px;">
+          <input type="number" id="sLat" step="any" placeholder="Latitude" style="flex: 1;"/>
+          <input type="number" id="sLon" step="any" placeholder="Longitude" style="flex: 1;"/>
+          <button class="auto-btn" onclick="useMyLocation()" style="margin:0; padding:10px; min-width:44px;" title="Use my current browser GPS">
+             <i class="fas fa-location-arrow"></i>
+          </button>
+        </div>
       </div>
-      <div class="form-group">
-        <label><i class="fas fa-map-pin"></i> Home Longitude</label>
-        <input type="number" id="sLon" step="any" placeholder="e.g. 80.2707"/>
-      </div>
+
       <div class="form-group">
         <label><i class="fas fa-city"></i> City Name (for weather)</label>
         <input type="text" id="sCity" placeholder="e.g. Chennai"/>
       </div>
       <div class="form-group">
-        <label><i class="fas fa-temperature-high"></i> AC Temp Threshold (°C)</label>
+        <label><i class="fas fa-temperature-high"></i> AC Temp Threshold (&deg;C)</label>
         <input type="number" id="sThresh" placeholder="e.g. 30"/>
       </div>
       <div class="form-group">
-        <label><i class="fas fa-thermometer-half"></i> Room Temp (°C)</label>
+        <label><i class="fas fa-thermometer-half"></i> Room Temp (&deg;C)</label>
         <input type="number" id="sRoomTemp" step="0.1" placeholder="e.g. 28.0"/>
       </div>
       <div class="form-group">
         <label><i class="fas fa-droplet"></i> Room Humidity (%)</label>
         <input type="number" id="sRoomHumid" step="0.1" placeholder="e.g. 60"/>
       </div>
+
     </div>
-    <button class="save-btn" onclick="saveSettings()"><i class="fas fa-floppy-disk"></i> &nbsp;Save All Settings</button>
+    <button class="save-btn" onclick="saveSettings()" style="width:100%; margin-bottom:20px;"><i class="fas fa-floppy-disk"></i> &nbsp;Save Environmental Settings</button>
+
+    <div class="section-label" style="margin-top:4px; font-size:10px; color:var(--accent2); border-color:var(--accent2);"><i class="fas fa-user-plus"></i> Simulate User / Virtual Presence</div>
+    <div class="settings-grid" style="margin-top:12px;">
+      <div class="form-group">
+        <label>User Name</label>
+        <input type="text" id="tName" placeholder="e.g. Mom" />
+      </div>
+      <div class="form-group">
+        <label>Test Latitude</label>
+        <input type="number" id="tLat" step="any" placeholder="13.0827" />
+      </div>
+      <div class="form-group">
+        <label>Test Longitude</label>
+        <input type="number" id="tLon" step="any" placeholder="80.2707" />
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; margin-top:12px; margin-bottom:4px;">
+      <button class="save-btn" onclick="simulateUserSend()" style="flex:1; background:linear-gradient(135deg, var(--accent2), #00bfa5);">
+        <i class="fas fa-paper-plane"></i> &nbsp;Send Status for User
+      </button>
+      <button class="auto-btn" onclick="useHomeCoordsForTest()" style="margin:0; padding:10px;" title="Copy Home Coords">
+         <i class="fas fa-house"></i>
+      </button>
+    </div>
   </div>
 
   <div class="last-update">Last updated: <span id="lastUpdate">—</span></div>
@@ -580,18 +613,22 @@
   // ── Fetch full status ──────────────────────────────────────────────────────
   async function fetchStatus() {
     try {
-      const res = await fetch("/api/status");
-      const d = await res.json();
+      const resp = await fetch("/api/status");
+      if (!resp.ok) throw new Error(`HTTP error! status: ${resp.status}`);
+      const d = await resp.json();
 
       // Devices
       renderDevices(d.devices);
 
       // Weather
-      if (d.weather && d.weather.temp !== null) {
+      if (d.weather && d.weather.success) {
         document.getElementById("wTemp").textContent   = d.weather.temp?.toFixed(1) ?? "--";
         document.getElementById("wHumid").textContent  = d.weather.humidity ?? "--";
         document.getElementById("wCond").textContent   = d.weather.condition ?? "";
         document.getElementById("weatherCity").textContent = d.weather.city ?? "";
+      } else if (d.weather && d.weather.error) {
+        document.getElementById("weatherCity").innerHTML = `<span style="color:var(--danger)">Weather API Error</span>`;
+        console.warn("Weather error:", d.weather.error);
       }
 
       // Room sensor
@@ -640,33 +677,93 @@
     }
   }
 
+  // ── Use browser location for home ──────────────────────────────────────────
+  function useMyLocation() {
+    if (!navigator.geolocation) {
+      showToast("Geolocation is not supported!", "❌");
+      return;
+    }
+    showToast("Getting location...", "⏳");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        document.getElementById("sLat").value = pos.coords.latitude.toFixed(6);
+        document.getElementById("sLon").value = pos.coords.longitude.toFixed(6);
+        showToast("Location updated!", "📍");
+      },
+      (err) => showToast(`Error: ${err.message}`, "❌"),
+      { enableHighAccuracy: true }
+    );
+  }
+
   // ── Save settings ──────────────────────────────────────────────────────────
   async function saveSettings() {
+    const getVal = (id) => {
+      const v = document.getElementById(id).value;
+      return (v === "" || v === null) ? null : parseFloat(v);
+    };
+
     const payload = {
-      home_lat:       parseFloat(document.getElementById("sLat").value),
-      home_lon:       parseFloat(document.getElementById("sLon").value),
-      city:           document.getElementById("sCity").value.trim(),
-      temp_threshold: parseFloat(document.getElementById("sThresh").value) || 30,
+      home_lat:       getVal("sLat"),
+      home_lon:       getVal("sLon"),
+      city:           document.getElementById("sCity").value.trim() || null,
+      temp_threshold: getVal("sThresh"),
     };
     const sensorPayload = {
-      room_temp:      parseFloat(document.getElementById("sRoomTemp").value),
-      room_humidity:  parseFloat(document.getElementById("sRoomHumid").value),
+      room_temp:      getVal("sRoomTemp"),
+      room_humidity:  getVal("sRoomHumid"),
     };
 
     try {
-      await fetch("/api/settings", {
+      const r1 = await fetch("/api/settings", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      await fetch("/api/sensor", {
+      const r2 = await fetch("/api/sensor", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(sensorPayload)
       });
-      showToast("Settings saved!", "✅");
+      if (r1.ok && r2.ok) {
+        showToast("Settings saved!", "✅");
+      } else {
+        throw new Error("One or more requests failed");
+      }
       fetchStatus();
     } catch (e) {
       showToast("Failed to save settings", "❌");
     }
+  }
+
+  // ── Simulate User Presence ──────────────────────────────────────────────────
+  async function simulateUserSend() {
+    const name = document.getElementById("tName").value.trim();
+    const lat  = parseFloat(document.getElementById("tLat").value);
+    const lon  = parseFloat(document.getElementById("tLon").value);
+
+    if (!name || isNaN(lat) || isNaN(lon)) {
+      showToast("Enter name, lat, and lon!", "❌");
+      return;
+    }
+
+    showToast(`Sending status for ${name}...`, "⏳");
+    try {
+      const res = await fetch("/api/gps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, lat, lon })
+      });
+      const data = await res.json();
+      const inside = data.inside_geofence;
+      showToast(`${name} is now ${inside ? 'Home' : 'Away'}!`, inside ? "🏠" : "🚶");
+      fetchStatus();
+    } catch (e) {
+      showToast("Failed to send user status", "❌");
+    }
+  }
+
+  function useHomeCoordsForTest() {
+    document.getElementById("tLat").value = document.getElementById("sLat").value;
+    document.getElementById("tLon").value = document.getElementById("sLon").value;
+    showToast("Home coords applied to test fields", "✔️");
   }
 
   // ── Auto-refresh every 5 seconds ───────────────────────────────────────────

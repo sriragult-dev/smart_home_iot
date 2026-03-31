@@ -51,14 +51,49 @@
 
     /* Name input area */
     .name-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
-    label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
-    input[type="text"] {
+    label { font-size: 1\2px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    input[type="text"], input[type="number"] {
       background: var(--surf2); border: 1px solid rgba(255,255,255,0.07);
       border-radius: 12px; padding: 13px 16px; width: 100%;
       color: var(--text); font-size: 15px; font-family: 'Inter', sans-serif;
       transition: border-color 0.3s;
     }
-    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+    input[type="text"]:focus, input[type="number"]:focus { outline: none; border-color: var(--accent); }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    /* Mode toggle */
+    .mode-toggle {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surf2); border-radius: 14px; padding: 10px 16px;
+      margin-bottom: 20px; cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.07);
+      transition: border-color 0.3s;
+    }
+    .mode-toggle:hover { border-color: var(--accent); }
+    .mode-toggle-label { font-size: 13px; font-weight: 600; color: var(--text); }
+    .mode-toggle-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .toggle-switch {
+      width: 44px; height: 24px; background: var(--muted); border-radius: 12px;
+      position: relative; transition: background 0.3s; flex-shrink: 0;
+    }
+    .toggle-switch.on { background: var(--accent); }
+    .toggle-switch::after {
+      content: ''; position: absolute; top: 3px; left: 3px;
+      width: 18px; height: 18px; border-radius: 50%; background: #fff;
+      transition: transform 0.3s;
+    }
+    .toggle-switch.on::after { transform: translateX(20px); }
+
+    /* Manual coords panel */
+    .manual-panel {
+      display: none; flex-direction: column; gap: 12px; margin-bottom: 20px;
+      animation: fadeIn 0.3s ease;
+    }
+    .manual-panel.visible { display: flex; }
+    .coord-row { display: flex; gap: 12px; }
+    .coord-row .name-wrap { flex: 1; margin-bottom: 0; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 
     /* Start/Stop button */
     .main-btn {
@@ -116,6 +151,17 @@
     .d-chip .d-name { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     .d-chip .d-state { font-size: 18px; }
 
+    /* Home set button */
+    .home-set-btn {
+      margin-top: 15px; width: 100%; padding: 10px;
+      background: rgba(255,255,255,0.05); border: 1px dashed var(--muted);
+      border-radius: 10px; color: var(--muted); font-size: 12px;
+      font-weight: 600; cursor: pointer; transition: 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .home-set-btn:hover { background: rgba(0,212,170,0.1); border-color: var(--acc2); color: var(--acc2); }
+    .home-set-btn:active { transform: scale(0.98); }
+
     .error-msg { color: var(--err); font-size: 13px; margin-top: 12px; text-align: center; display: none; }
 
     footer { margin-top: 24px; font-size: 12px; color: var(--muted); text-align: center; }
@@ -127,12 +173,38 @@
 <div class="card">
   <div class="hero-icon"><i class="fas fa-location-crosshairs"></i></div>
   <h1>GPS Sender</h1>
-  <p class="sub">Allow location access. Your phone will send GPS every 10 seconds to the smart home system.</p>
+  <p class="sub">Send GPS from your browser or enter coordinates manually for testing.</p>
 
   <!-- Name input -->
   <div class="name-wrap">
     <label for="memberName"><i class="fas fa-user"></i> Your Name</label>
     <input type="text" id="memberName" placeholder="e.g. Arjun" maxlength="30"/>
+  </div>
+
+  <!-- Mode Toggle -->
+  <div class="mode-toggle" id="modeToggle" onclick="toggleManualMode()">
+    <div>
+      <div class="mode-toggle-label"><i class="fas fa-keyboard" style="color:var(--acc2);margin-right:7px;"></i>Manual Coordinates</div>
+      <div class="mode-toggle-sub">Type lat/lon instead of using GPS</div>
+    </div>
+    <div class="toggle-switch" id="toggleSwitch"></div>
+  </div>
+
+  <!-- Manual Lat/Lon Panel -->
+  <div class="manual-panel" id="manualPanel">
+    <div class="coord-row">
+      <div class="name-wrap">
+        <label for="manualLat"><i class="fas fa-arrows-up-down"></i> Latitude</label>
+        <input type="number" id="manualLat" placeholder="e.g. 13.0827" step="any" min="-90" max="90"/>
+      </div>
+      <div class="name-wrap">
+        <label for="manualLon"><i class="fas fa-arrows-left-right"></i> Longitude</label>
+        <input type="number" id="manualLon" placeholder="e.g. 80.2707" step="any" min="-180" max="180"/>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);text-align:center;">
+      <i class="fas fa-info-circle"></i> Will send once / every 10 s while active
+    </div>
   </div>
 
   <!-- Start / Stop Button -->
@@ -174,6 +246,12 @@
 
     <!-- Device states after last send -->
     <div class="device-result" id="deviceResult"></div>
+
+    <!-- Set home button -->
+    <button class="home-set-btn" id="setHomeBtn" onclick="applyCurrentAsHome()" title="Updates the system's Home location to your current GPS position">
+      <i class="fas fa-house-chimney-window"></i> Set CURRENT Location as Home
+    </button>
+  </div>
   </div>
 </div>
 
@@ -184,7 +262,23 @@
 <script>
   let sending = false;
   let intervalId = null;
+  let manualMode = false;
 
+  // ── Toggle manual mode ──────────────────────────────────
+  function toggleManualMode() {
+    if (sending) return; // don't switch mid-send
+    manualMode = !manualMode;
+    document.getElementById('toggleSwitch').classList.toggle('on', manualMode);
+    document.getElementById('manualPanel').classList.toggle('visible', manualMode);
+    const btn = document.getElementById('mainBtn');
+    if (manualMode) {
+      btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Manual Coordinates';
+    } else {
+      btn.innerHTML = '<i class="fas fa-satellite-dish"></i> Start Sending GPS';
+    }
+  }
+
+  // ── Start / Stop toggle ─────────────────────────────────
   function toggleSending() {
     if (!sending) {
       startSending();
@@ -194,104 +288,193 @@
   }
 
   function startSending() {
-    const name = document.getElementById("memberName").value.trim();
-    if (!name) {
-      showError("Please enter your name first!");
-      return;
-    }
+    const name = document.getElementById('memberName').value.trim();
+    if (!name) { showError('Please enter your name first!'); return; }
     hideError();
 
-    if (!navigator.geolocation) {
-      showError("Geolocation is not supported by your browser.");
-      return;
+    if (manualMode) {
+      // Validate manual coords
+      const lat = parseFloat(document.getElementById('manualLat').value);
+      const lon = parseFloat(document.getElementById('manualLon').value);
+      if (isNaN(lat) || isNaN(lon)) {
+        showError('Please enter valid Latitude and Longitude values.');
+        return;
+      }
+      if (lat < -90 || lat > 90)   { showError('Latitude must be between -90 and 90.'); return; }
+      if (lon < -180 || lon > 180) { showError('Longitude must be between -180 and 180.'); return; }
+
+      sending = true;
+      setBtnStop();
+      document.getElementById('memberName').disabled = true;
+      document.getElementById('manualLat').disabled  = true;
+      document.getElementById('manualLon').disabled  = true;
+      document.getElementById('modeToggle').style.pointerEvents = 'none';
+      document.getElementById('statusBox').classList.add('visible');
+      document.getElementById('sStatus').textContent = 'Starting…';
+
+      sendManual(); // immediate
+      intervalId = setInterval(sendManual, 10000);
+    } else {
+      if (!navigator.geolocation) {
+        showError('Geolocation is not supported by your browser.');
+        return;
+      }
+      sending = true;
+      setBtnStop();
+      document.getElementById('memberName').disabled = true;
+      document.getElementById('modeToggle').style.pointerEvents = 'none';
+      document.getElementById('statusBox').classList.add('visible');
+      document.getElementById('sStatus').textContent = 'Starting…';
+
+      sendGPS();
+      intervalId = setInterval(sendGPS, 10000);
     }
-
-    sending = true;
-    const btn = document.getElementById("mainBtn");
-    btn.innerHTML = '<i class="fas fa-stop-circle"></i> Stop Sending';
-    btn.classList.add("stop");
-    document.getElementById("memberName").disabled = true;
-    document.getElementById("statusBox").classList.add("visible");
-    document.getElementById("sStatus").textContent = "Starting…";
-
-    sendGPS(); // Send immediately
-    intervalId = setInterval(sendGPS, 10000); // Then every 10 seconds
   }
 
   function stopSending() {
     sending = false;
     clearInterval(intervalId);
     intervalId = null;
-
-    const btn = document.getElementById("mainBtn");
-    btn.innerHTML = '<i class="fas fa-satellite-dish"></i> Start Sending GPS';
-    btn.classList.remove("stop");
-    document.getElementById("memberName").disabled = false;
-    document.getElementById("sStatus").textContent = "Stopped";
-    document.getElementById("pulseRing").style.background = "var(--muted)";
+    const btn = document.getElementById('mainBtn');
+    if (manualMode) {
+      btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Manual Coordinates';
+    } else {
+      btn.innerHTML = '<i class="fas fa-satellite-dish"></i> Start Sending GPS';
+    }
+    btn.classList.remove('stop');
+    document.getElementById('memberName').disabled = false;
+    document.getElementById('manualLat').disabled  = false;
+    document.getElementById('manualLon').disabled  = false;
+    document.getElementById('modeToggle').style.pointerEvents = '';
+    document.getElementById('sStatus').textContent = 'Stopped';
+    document.getElementById('pulseRing').style.background = 'var(--muted)';
   }
 
+  function setBtnStop() {
+    const btn = document.getElementById('mainBtn');
+    btn.innerHTML = '<i class="fas fa-stop-circle"></i> Stop Sending';
+    btn.classList.add('stop');
+  }
+
+  // ── Send from manual inputs ──────────────────────────────
+  async function sendManual() {
+    const lat  = parseFloat(document.getElementById('manualLat').value);
+    const lon  = parseFloat(document.getElementById('manualLon').value);
+    const name = document.getElementById('memberName').value.trim();
+    document.getElementById('sLocation').textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)} (manual)`;
+    await postGPS(name, lat, lon);
+  }
+
+  // ── Send from browser GPS ────────────────────────────────
   function sendGPS() {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const lat = pos.coords.latitude;
-        const lon = pos.coords.longitude;
-        const name = document.getElementById("memberName").value.trim();
-
-        document.getElementById("sLocation").textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
-        document.getElementById("sStatus").textContent = "Sending…";
-        document.getElementById("pulseRing").style.background = "var(--warn)";
-
-        try {
-          const res = await fetch("/api/gps", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, lat, lon })
-          });
-          const data = await res.json();
-
-          document.getElementById("sStatus").textContent = "Sent ✓";
-          document.getElementById("pulseRing").style.background = "var(--ok)";
-          document.getElementById("sLastSent").textContent = new Date().toLocaleTimeString();
-
-          const inside = data.inside_geofence;
-          document.getElementById("sGeofence").innerHTML = inside
-            ? `<span style="color:var(--ok)">🏠 Inside — Devices activated</span>`
-            : `<span style="color:var(--muted)">🚶 Outside geofence</span>`;
-
-          // Show device states
-          const devices = data.automation?.devices || {};
-          const icons = { light: "💡", fan: "🌀", ac: "❄️" };
-          const dr = document.getElementById("deviceResult");
-          dr.innerHTML = Object.entries(devices).map(([k, v]) => `
-            <div class="d-chip">
-              <div class="d-name">${k.toUpperCase()}</div>
-              <div class="d-state">${icons[k] || "🔌"}</div>
-              <div style="font-size:11px;font-weight:700;color:${v ? 'var(--ok)' : 'var(--muted)'}">${v ? "ON" : "OFF"}</div>
-            </div>`).join("");
-
-        } catch (e) {
-          document.getElementById("sStatus").textContent = "Send failed";
-          document.getElementById("pulseRing").style.background = "var(--err)";
-          showError("Could not reach server. Is it running?");
-        }
+        const lat  = pos.coords.latitude;
+        const lon  = pos.coords.longitude;
+        const name = document.getElementById('memberName').value.trim();
+        document.getElementById('sLocation').textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+        await postGPS(name, lat, lon);
       },
       (err) => {
-        document.getElementById("sStatus").textContent = "Location error";
-        document.getElementById("pulseRing").style.background = "var(--err)";
+        document.getElementById('sStatus').textContent = 'Location error';
+        document.getElementById('pulseRing').style.background = 'var(--err)';
         showError(`Location error: ${err.message}`);
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );
   }
 
+  // ── Shared POST to /api/gps ──────────────────────────────
+  async function postGPS(name, lat, lon) {
+    document.getElementById('sStatus').textContent  = 'Sending…';
+    document.getElementById('pulseRing').style.background = 'var(--warn)';
+    try {
+      const res  = await fetch('/api/gps', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, lat, lon })
+      });
+      const data = await res.json();
+
+      document.getElementById('sStatus').textContent  = 'Sent ✓';
+      document.getElementById('pulseRing').style.background = 'var(--ok)';
+      document.getElementById('sLastSent').textContent = new Date().toLocaleTimeString();
+
+      const inside = data.inside_geofence;
+      document.getElementById('sGeofence').innerHTML = inside
+        ? `<span style="color:var(--ok)">🏠 Inside — Devices activated</span>`
+        : `<span style="color:var(--muted)">🚶 Outside geofence</span>`;
+
+      const devices = data.automation?.devices || {};
+      const icons   = { light: '💡', fan: '🌀', ac: '❄️' };
+      document.getElementById('deviceResult').innerHTML =
+        Object.entries(devices).map(([k, v]) => `
+          <div class="d-chip">
+            <div class="d-name">${k.toUpperCase()}</div>
+            <div class="d-state">${icons[k] || '🔌'}</div>
+            <div style="font-size:11px;font-weight:700;color:${v ? 'var(--ok)' : 'var(--muted)'}">${v ? 'ON' : 'OFF'}</div>
+          </div>`).join('');
+    } catch (e) {
+      document.getElementById('sStatus').textContent  = 'Send failed';
+      document.getElementById('pulseRing').style.background = 'var(--err)';
+      showError('Could not reach server. Is it running?');
+    }
+  }
+
+  // ── Apply current GPS as system home ────────────────────
+  async function applyCurrentAsHome() {
+    if (!sending) {
+      showError("Please start sending GPS first to get your current location!");
+      return;
+    }
+    const locText = document.getElementById('sLocation').textContent;
+    if (locText.includes('—') || locText.includes('error')) {
+      showError("No valid location data yet.");
+      return;
+    }
+
+    // Parse lat/lon from UI display "12.34567, 89.01234"
+    const coords = locText.split('(')[0].split(',');
+    const lat = parseFloat(coords[0]);
+    const lon = parseFloat(coords[1]);
+
+    if (confirm(`Update Smart Home location to ${lat.toFixed(5)}, ${lon.toFixed(5)}?`)) {
+      try {
+        const btn = document.getElementById('setHomeBtn');
+        const oldHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+        btn.disabled = true;
+
+        const res = await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ home_lat: lat, home_lon: lon })
+        });
+        const data = await res.json();
+        
+        btn.innerHTML = '<i class="fas fa-check"></i> Home Location Updated!';
+        btn.style.borderColor = 'var(--ok)';
+        btn.style.color = 'var(--ok)';
+        
+        setTimeout(() => {
+          btn.innerHTML = oldHtml;
+          btn.style.borderColor = '';
+          btn.style.color = '';
+          btn.disabled = false;
+        }, 3000);
+      } catch (e) {
+        showError("Failed to update home location.");
+      }
+    }
+  }
+
   function showError(msg) {
-    const e = document.getElementById("errorMsg");
-    e.textContent = msg;
-    e.style.display = "block";
+    const e = document.getElementById('errorMsg');
+    e.textContent  = msg;
+    e.style.display = 'block';
   }
   function hideError() {
-    document.getElementById("errorMsg").style.display = "none";
+    document.getElementById('errorMsg').style.display = 'none';
   }
 </script>
 

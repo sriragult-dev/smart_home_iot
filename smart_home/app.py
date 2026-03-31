@@ -7,6 +7,17 @@ import config
 import devices
 import gps
 import weather
+import time
+
+try:
+    import board
+    import adafruit_dht
+    # Initialize DHT11 sensor on GPIO 4
+    dht_device = adafruit_dht.DHT11(getattr(board, f"D{config.DHT_PIN}"))
+    IS_PI = True
+except (ImportError, NotImplementedError):
+    IS_PI = False
+    dht_device = None
 
 app = Flask(__name__)
 
@@ -90,13 +101,35 @@ def api_gps():
 def api_weather():
     return jsonify(weather.get_weather())
 
-# GET /api/sensor — Room temp & humidity (manual input / simulated DHT11)
+# GET /api/sensor — Room temp & humidity (manual input / simulated or DHT11)
 @app.route("/api/sensor", methods=["GET"])
 def api_sensor():
+    if IS_PI and dht_device:
+        try:
+            # Try to read values from hardware
+            temp = dht_device.temperature
+            humidity = dht_device.humidity
+            if temp is not None and humidity is not None:
+                config.SIMULATED_ROOM_TEMP = temp
+                config.SIMULATED_ROOM_HUMIDITY = humidity
+                return jsonify({
+                    "room_temp": temp,
+                    "room_humidity": humidity,
+                    "source": "dht11"
+                })
+        except RuntimeError as error:
+            # Errors happen fairly often, DHT's are hard to read
+            print(f"[DHT11] error reading sensor: {error.args[0]}")
+            time.sleep(2.0)
+        except Exception as error:
+            dht_device.exit()
+            raise error
+
+    # Fallback to simulated/cached values
     return jsonify({
         "room_temp":     config.SIMULATED_ROOM_TEMP,
         "room_humidity": config.SIMULATED_ROOM_HUMIDITY,
-        "source":        "simulated"  # Change to "dht11" on real Pi
+        "source":        "simulated"
     })
 
 # POST /api/sensor — Update simulated sensor values from dashboard
@@ -104,9 +137,9 @@ def api_sensor():
 def api_sensor_update():
     data = request.get_json(silent=True) or {}
     try:
-        if "room_temp" in data:
+        if data.get("room_temp") is not None:
             config.SIMULATED_ROOM_TEMP = float(data["room_temp"])
-        if "room_humidity" in data:
+        if data.get("room_humidity") is not None:
             config.SIMULATED_ROOM_HUMIDITY = float(data["room_humidity"])
         return jsonify({
             "success": True,
@@ -176,14 +209,14 @@ def api_automate():
 def api_settings():
     data = request.get_json(silent=True) or {}
     try:
-        if "home_lat" in data:
+        if data.get("home_lat") is not None:
             config.HOME_LAT = float(data["home_lat"])
-        if "home_lon" in data:
+        if data.get("home_lon") is not None:
             config.HOME_LON = float(data["home_lon"])
-        if "city" in data:
+        if data.get("city"):
             config.WEATHER_CITY = str(data["city"]).strip()
             weather.invalidate_cache()
-        if "temp_threshold" in data:
+        if data.get("temp_threshold") is not None:
             config.TEMP_THRESHOLD = float(data["temp_threshold"])
         return jsonify({
             "success": True,
